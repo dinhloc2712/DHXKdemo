@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập Lao Động - VINAJOD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fc;
+            background-image: url('{{ asset('login-bg.jpg') }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.35);
+            z-index: 1;
+        }
+        .login-card {
+            position: relative;
+            z-index: 2;
+            width: 90%;
+            max-width: 420px;
+            padding: 40px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .text-primary {
+            color: #1a4f8b !important;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1a4f8b 0%, #2a75c9 100%);
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 79, 139, 0.4);
+            background: linear-gradient(135deg, #2a75c9 0%, #1a4f8b 100%);
+        }
+        .form-control, .input-group-text {
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .form-control {
+            padding-left: 15px;
+        }
+        .form-control:focus {
+            box-shadow: 0 0 0 0.25rem rgba(26, 79, 139, 0.25);
+            border-color: #1a4f8b;
+        }
+        .input-group-text {
+            border-right: none;
+            color: #1a4f8b;
+            padding-left: 20px;
+        }
+        .input-group .form-control {
+            border-left: none;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="text-center mb-4">
+        <img loading="lazy" src="{{ asset('logo-main.png') }}" alt="Logo" class="img-fluid mb-3" style="max-height: 80px;">
+        <h4 class="text-primary fw-bold mb-1">ĐĂNG NHẬP LAO ĐỘNG</h4>
+    </div>
+    
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ route('login-labor.post') }}" method="POST">
+        @csrf
+        <div class="mb-3">
+            <label class="form-label ps-2">Số căn cước công dân</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                <input type="text" name="cccd" class="form-control" required value="{{ old('cccd') }}" placeholder="Nhập số CCCD">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label ps-2">Mật khẩu</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                <input type="password" name="password" id="password" class="form-control" required placeholder="Nhập mật khẩu">
+            </div>
+        </div>
+        <div class="mb-3 form-check ps-4">
+            <input type="checkbox" class="form-check-input" id="remember" name="remember">
+            <label class="form-check-label" for="remember">Ghi nhớ đăng nhập</label>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+    </form>
+</div>
+
+</body>
+</html>

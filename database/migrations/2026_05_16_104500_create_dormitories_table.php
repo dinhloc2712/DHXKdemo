@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('dormitories', function (Blueprint $table) {
+            $table->id();
+            $table->string('room_number')->comment('Số phòng');
+            $table->integer('bed_count')->default(0)->comment('Số giường');
+            $table->integer('available_beds')->default(0)->comment('Số giường trống');
+            $table->string('room_type')->nullable()->comment('Loại phòng');
+            $table->json('user_ids')->nullable()->comment('Danh sách ID người ở');
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('dormitories');
+    }
+};

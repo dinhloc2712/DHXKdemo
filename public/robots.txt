@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+
+# Chặn bot thu thập dữ liệu các trang quản trị, bảo mật và tìm kiếm (để tiết kiệm crawl budget)
+Disallow: /admin/
+Disallow: /login
+Disallow: /logout
+Disallow: /api/
+Disallow: /*?*sort_by=
+Disallow: /*?*sort_order=
+Disallow: /*?*search=
+
+# Cho phép bot truy cập thư mục chứa ảnh và tài liệu tĩnh
+Allow: /storage/
+Allow: /css/
+Allow: /js/
+Allow: /img/
+
+# Link đến Sitemap để Google, Bing lập chỉ mục (INDEX) trang web nhanh chóng
+# Lưu ý: Thay "yourdomain.com" bằng tên miền thật của bạn khi đưa lên host/VPS
+Sitemap: https://yourdomain.com/sitemap.xml

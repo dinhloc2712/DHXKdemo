@@ -1,0 +1,470 @@
+Worldfone Connector API
+Version: 4.0	Date Approve: 04/07/2016	Approved by: Nguyen Ngoc Binh
+
+Document History and Version control
+
+Version	Date Approved	Approved by	Brief Description
+1.0	16/12/2014	Nguyen Ngoc Binh	Creation of original document
+2.0	19/06/2015	Nguyen Ngoc Binh	Major review to reflect new procedures.
+3.0	04/01/2016	Nguyen Ngoc Binh	•	Major Review of document
+•	Add calltype to Dialing Event
+•	Add Trim event
+•	Add customercode, disposition, callnote to crm_worldfonepbxmanager table
+•	Add version to all event
+4.0			•	Add dnis Start
+•	Add queue start 
+
+Definition of Terms
+
+•	WorldfonePBX: Là giải pháp tổng đài IP do South Telecom cung cấp.
+•	External CRM: là các ứng dụng CRM bên ngoài, cần tương tác với WorldfonePBX.
+System Diagram 
+
+ 
+
+Telephony Events and CDR
+
+•	External CRM cần có một URL tiếp nhận các Telephony Event do WorldfonePBX gửi sang, mỗi Request luôn có 1 parameter secret để xác minh Request hợp lệ.
+
+•	External CRM cần tạo một tables để quản lý, sau đây là table gợi ý:
+
+CREATE TABLE `crm_worldfonepbxmanager` (
+  `worldfonepbxmanagerid` int(20) NOT NULL AUTO_INCREMENT,   -- primary key of table
+  `direction` varchar(10) DEFAULT NULL,  -- direction of call (inboud or outbound)
+  `callstatus` varchar(20) DEFAULT NULL, -- status of call (Start, Dialing, DialAnswer, HangUp)
+  `workstatus` varchar(20) DEFAULT NULL,  -- status of work, define by external crm partner (New, Ring, On-Call, Completed, Missed...)
+  `starttime` datetime DEFAULT NULL,  -- start time
+  `answertime` datetime DEFAULT NULL,  -- answer time
+  `endtime` datetime DEFAULT NULL,  -- end time
+  `totalduration` int(11) DEFAULT NULL,  -- from start to end
+  `billduration` int(11) DEFAULT NULL,  -- from answer to end
+  `calluuid` varchar(100) DEFAULT NULL,  -- uuid of call
+   `calluuid2` varchar(100) DEFAULT NULL,  -- uuid of call
+
+  `user` varchar(100) DEFAULT NULL,      --  user id of current user
+  `userextension` varchar(100) DEFAULT NULL,  -- extension of current user
+  `customername` varchar(100) DEFAULT NULL,  -- Customer Name
+  `customernumber` varchar(100) DEFAULT NULL,  -- Customer Number in current call
+  `customertype` varchar(100) DEFAULT NULL,   -- Customer Type (Contact, Lead ...)
+  `customercode` varchar(100) DEFAULT NULL, -- Customer Code  // version 3.0
+  `calltype` varchar(100) DEFAULT NULL, -- Calltype (Inbound ACD/non-ACD, Outbound ACD/non-ACD) 
+  `disposition` varchar(255) DEFAULT NULL, -- NO_ANSWER, FAILED, BUSY, ANSWERED, UNKNOWN 
+  `activitydisposition` varchar(255) DEFAULT NULL, -- Disposition of activity (Promo1, Campaign1...)
+  `callnote`   text  DEFAULT NULL,  -- Call note 
+  `causetxt` varchar(255) DEFAULT NULL, -- Cause of Hand-up
+  PRIMARY KEY (`worldfonepbxmanagerid`)
+  )
+•	Các telephony Event được truyền từ PBX đến CRM bằng giao thức GET http/https URL = <externalcrmcallbackurl> với các params được định nghĩa như sau:
+
+
+1.	Start
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+callstatus	'Start'	
+calluuid	<uuid của call>	
+direction	'inbound' or 'outbound'	
+callernumber	<phone number> or <extension number>	
+destinationnumber	<phone number> or <extension number>	
+starttime	<datetime>	
+version	<version number of API>	
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+2.	Dialing
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+callstatus	'Dialing'	
+calluuid	<uuid của call>	
+direction	'inbound' or 'outbound'  or NULL	
+callernumber	<phone number> or <extension number>	
+destinationnumber	<phone number> or <extension number>	
+calltype	'Inbound ACD' , 'Inbound non-ACD', 'Outbound ACD', 'Outbound non-ACD'	version 3+
+starttime	<datetime> (chỉ trong trường hợp ACD call)	version 3+
+version	<version number of API>	
+
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Lưu ý: Đối với ACD-Call thì không có Event Start, khi điện thoại của các Agent đổ chuông thì PBX sẽ gửi event Dialing đến External CRM. 
+
+3.	DialAnswer
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+callstatus	'DialAnswer'	
+calluuid	<uuid của call>	
+callernumber	<phone number> or <extension number>	
+destinationnumber	<phone number> or <extension number>	
+version	<version number of API>	
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+4.	HangUp
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+callstatus	'HangUp'	
+calluuid	<uuid của call>	
+datereceived	<date time>	
+causetxt	<nguyên nhân hangup>	
+version	<version number of API>	
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+5.	CDR
+ 
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+calluuid	<uuid của call>	
+callstatus	'CDR'  => lưu ý không update callstatus=CDR vào table crm_worldfonepbxmanager	
+starttime	<start time >	
+answertime	<answer time >	
+endtime	<end time >	
+billduration	<billable duration in  seconds>	
+totalduration	<total duration in seconds>	
+disposition	NO_ANSWER | FAILED | BUSY | ANSWERED | UNKNOWN	version 4+
+version	<version number of API>	
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+6.	Trim
+Event này yêu cầu External CRM xoá log của 1 cuộc gọi ACD-Call tạm thời (sau khi được merge với cuộc gọi gốc)
+
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+calluuid	<uuid của call>	
+callstatus	'TRIM' 	
+version	<version number of API>	
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+7.	SyncCurCalls
+Event này yêu cầu External CRM đồng bộ trạng thái của các cuộc gọi đang diễn ra:
+- Nếu calluuid có ở Tổng đài nhưng không có ở External CRM thì Insert vào External CRM (dùng GetCurCall2 ở phần Telephony Actions)
+- Nếu calluuid không có ở Tổng đài nhưng có ở External CRM thì chứng tỏ cuộc gọi đã kết thúc, dùng hàm GetCDR 
+
+*From API version 4
+
+  
+secret	<mã bảo mật để xác minh kết nối PBX hợp lệ >	
+callstatus	'SyncCurCalls' 	
+calluuids	danh sách các calluuid đang diễn ra, cách nhau bằng dấu ;	
+version	<version number of API>	
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Telephony Actions
+Các telephony Actions được gọi từ CRM đến PBX bằng giao thức GET http/https. 
+1.	Make a call (Click to call)
+<pbxappurl>/makecall2.php?callernum={}&destnum={}&secrect={}&version={3}
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+
+2.	Transfer a call
+<pbxappurl>/transfercall2.php?calluuid={}&targetextension={}&type={blind, attended}&secrect={}&version={3}
+2.1.	Action after attended transfer
+<pbxappurl>/transfercall2.php?calluuid={} &type={excute, turnback}&secrect={}&version={3}
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+3.	ChanSpy a call
+<pbxappurl>/chanspycall2.php?calluuid={}&spying={}&spied={}&mode={spy or whisper or barge or pickup}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+4.	Park a call
+<pbxappurl>/parkcall2.php?calluuid={}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data" : {"channel":"...", "channel2":"...","parkingextern":"..."}
+  }
+5.	Parked a call
+<pbxappurl>/parkedcall2.php?parkingextern ={}&extern={}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...]
+}
+
+
+6.	Get Current Call
+<pbxappurl>/getcurcall2.php?calluuid={}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data" : [{"callstatus": "...",
+"calluuid": "...",
+"direction": "...",
+"callernumber": "...",
+"destinationnumber": "...",
+"calltype": "...",
+"starttime": "...",
+"answertime": "..." },….
+  ]
+
+7.	Get CDR
+<pbxappurl>/getcdr2.php?calluuid={}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{
+"status": "200|400|401|500",
+"error" : ["Error Message 1", "Error Message 2",...],
+"data" : {"callstatus": "...",
+"calluuid": "...",
+"direction": "...",
+"callernumber": "...",
+"destinationnumber": "...",
+"calltype": "...",
+"starttime": "...",
+"answertime": "...",
+ "endtime": "...",
+ "billduration": "...",
+ "totalduration": "...",
+ "disposition": "..."}
+  }
+8.	Get CDR BY date
+<pbxappurl>/getcdrs.php?secret={}&startdate={2023-12-01}&enddate={2023-12-30}&pageSize=1000&page=1
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{
+"status": "200|400|401|500",
+"error" : ["Error Message 1", "Error Message 2",...],
+"data" : {"callstatus": "...",
+"calluuid": "...",
+"direction": "...",
+"callernumber": "...",
+"destinationnumber": "...",
+"calltype": "...",
+"starttime": "...",
+"answertime": "...",
+ "endtime": "...",
+ "billduration": "...",
+ "totalduration": "...",
+ "disposition": "..."} 
+  }
+
+9.	Hangup a call
+<pbxappurl>/hangupcall2.php?calluuid={}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+
+10.	List state of all Agents:
+<pbxappurl>/listAgentStates2.php?extension={if not then list all}&agentname={if not then list all}&queuename={if not then list all}&state={if not then list all}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data" : 
+[{"sipuser" : "...",
+   "agentname" : "...",
+   "extension" : "...",
+   "state" : "IDLE | LOGGEDOFF | ONCALL | RINGING | UNKNOWN",
+   "queues" : ["queuename1", "queuename2",...], 
+   "curcdr" : 
+
+   },..
+]
+}
+	
+
+11.	List of Queues
+<pbxappurl>/listQueues2.php?queuename={if not then list all}&secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data" : 
+[{"queuename" : "...",
+   "memberscount" : "...",
+   "members" : [{"sipuser" : "...",
+   "agentname" : "...",
+   "extension" : "...",
+   "state" : "IDLE | LOGGEDOFF | ONCALL | RINGING | UNKNOWN",
+    "curcdr" : 
+   },..
+]
+
+   },..
+]
+}
+
+12.	List name of Queues
+<pbxappurl>/listQueueNames2.php?secrect={}&version={4}
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data" : [{"queuename" : "..."},
+               ]
+}
+
+13.	Add Queue Member
+<pbxappurl>/addQueueMember2.php?queuename={}&agentname={}&extension={}&secrect={}&version={4}
+
+* có thể truyền agentname hoặc extension
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data": {"aqmstatus" : "ADDED | MEMBERALREADY | NOSUCHQUEUE"}
+}
+14.	Remove Queue Member
+<pbxappurl>/removeQueueMember2.php?queuename={}&agentname={}&extension={}&secrect={}&version={4}
+
+* có thể truyền agentname hoặc extension
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data": {"rqmstatus" : "REMOVED | NOTINQUEUE | NOSUCHQUEUE | NOTDYNAMIC"}
+}
+
+15.	Pause Queue Member
+<pbxappurl>/pauseQueueMember2.php?queuename={}&agentname={}&extension={}&reason={}&secrect={}&version={4}
+
+* có thể truyền agentname hoặc extension
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data": {"pqmstatus" : "PAUSED | NOTFOUND"}
+}
+
+16.	Unpause Queue Member
+
+<pbxappurl>/unpauseQueueMember2.php?queuename={}&agentname={}&extension={}&reason={}&secrect={}&version={4}
+
+* có thể truyền agentname hoặc extension
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	500: Server Error
+
+Response Data: content-type = application/json
+{"status": "200|400|401|500",
+  "error" : ["Error Message 1", "Error Message 2",...],
+  "data": {"upqmstatus" : "UNPAUSED | NOTFOUND"}
+}
+
+
+		
+   
+    
+Download or Playback recording file (mp3)
+
+<pbxappurl>/playback2.php?calluuid={}&secrect={}&version=3
+
+Response: return by HTTP status codes
+•	200: Success
+•	400: Bad request
+•	401: Invalid secret key (Unauthorized)
+•	404: File not found
+•	500: Server Error
+
+The date and time param format
+
+Datetime type param phải được truyền theo một trong 2 format sau:
+- Default timezone:  YYYYMMDDThhmmss  -> Ví dụ: 19850412T101530
+- UTC : YYYYMMDDThhmmssZ -> Ví dụ: 19850412T101530Z
+
